@@ -6,9 +6,19 @@ requires-python = ">=3.11"
 license = "MIT"
 dependencies = []
 
+[project.optional-dependencies]
+notebooks = [
+    "matplotlib>=3.9",
+    "python-dotenv>=1.2.2",
+    "env-data-mcp @ git+https://github.com/cohere-llc/env-data-mcp.git",
+]
+
 [project.scripts]
 beril = "beril_cli.cli:main"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true

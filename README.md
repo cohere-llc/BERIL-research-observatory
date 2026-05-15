@@ -130,6 +130,7 @@ Skills are invoked automatically based on context, or explicitly with `/skill-na
 | **Submit Project** | `/submit` | Validate documentation and request a formal AI review |
 | **LinkML Schema** | `/linkml-schema` | Generate LinkML schema from markdown, Excel, or plain text |
 | **Phenix** | `/phenix` | Structural biology workflows — AlphaFold, X-ray, cryo-EM, MolProbity |
+| **Environmental Data** | `/env-data` | Enrich sample locations with weather, soil, atmospheric, and biodiversity data via `env-data-mcp` |
 
 BERIL CLI commands (`beril doctor`, `beril setup`, `beril start`) handle environment management outside the agent session. Multi-agent support (Codex, Gemini) is planned.
 
@@ -249,6 +250,44 @@ BERIL-research-observatory/
 └── .claude/                    # Claude Code AI integration
     └── skills/                 # BERIL skills (berdl, submit, synthesize, etc.)
 ```
+
+## External Data Sources
+
+Environmental data (weather, soil, atmospheric, and biodiversity) is accessed via
+[env-data-mcp](https://github.com/cohere-llc/env-data-mcp), a standalone MCP server
+registered in `.mcp.json`.
+
+**Available tools** (and `*_bbox_query` variants for each):
+
+| Tool | Source | Auth |
+|---|---|---|
+| `nasa_power_query` | NASA POWER — daily weather | none |
+| `ssurgo_query` | USDA SSURGO — US soil | none |
+| `soilgrids_query` | ISRIC SoilGrids v2 — global soil | none |
+| `gbif_occurrences` | GBIF — species occurrences | none |
+| `sentinel5p_query` | Sentinel-5P TROPOMI — CO/NO₂/CH₄ | none |
+| `openaq_query` | OpenAQ v3 — surface air quality | `OPENAQ_API_KEY` |
+| `oco2_query` | OCO-2 GEOS L3 — XCO₂ column | `EARTHDATA_TOKEN` |
+| `emit_query` | NASA EMIT L2B — minerals | `EARTHDATA_TOKEN` |
+| `essdive_query` | ESS-DIVE — DOE field datasets | `ESSDIVE_TOKEN` |
+
+### Setup for contributors
+
+1. Obtain credentials (see registration URLs below — all are free):
+   - `EARTHDATA_TOKEN`: <https://urs.earthdata.nasa.gov/> → Profile → Generate Token
+   - `OPENAQ_API_KEY`: <https://explore.openaq.org/> → Account → API Keys
+   - `ESSDIVE_TOKEN`: <https://data.ess-dive.lbl.gov/> → Account → API Tokens
+2. Set the variables in your environment (e.g. `~/.bashrc` or `.env` in the project root)
+3. The `.mcp.json` in this repo automatically starts the server when VS Code loads — no local clone needed
+
+The 5 no-auth sources (NASA POWER, SSURGO, SoilGrids, GBIF, Sentinel-5P) work without any
+credentials. Auth-gated sources return `_meta.auth_present: false` gracefully when the token
+is absent — no exception is raised.
+
+**Demo notebooks**: [`notebooks/env-data/`](notebooks/env-data/)  
+**Skill documentation**: [`.claude/skills/env-data/SKILL.md`](.claude/skills/env-data/SKILL.md)
+
+---
 
 ## Resources
 
