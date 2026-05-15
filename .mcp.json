@@ -22,6 +22,13 @@
         "OPENAQ_API_KEY": "${OPENAQ_API_KEY:-}",
         "ESSDIVE_TOKEN": "${ESSDIVE_TOKEN:-}"
       }
+    },
+    "geotap": {
+      "command": "npx",
+      "args": ["-y", "geotap-mcp-server"],
+      "env": {
+        "GEOTAP_API_KEY": "${GEOTAP_API_KEY:-}"
+      }
     }
   }
 }

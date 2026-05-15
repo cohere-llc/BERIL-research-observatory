@@ -39,10 +39,12 @@ python scripts/berdl_env.py --check
 
 2. **If not in Lakehouse** → call the appropriate `env-data-mcp` tool (see matrix below).
 
-3. **US government sources** (USGS streamflow, EPA water quality, NOAA, NWI, FEMA) → use GeoTap
-   once registered. `env-data-mcp` does **not** duplicate GeoTap coverage.
+3. **US government sources** (FEMA flood zones, USGS streamflow/elevation, EPA Superfund/water
+   quality, NOAA rainfall/IDF, USDA soils, USFWS wetlands/species, Census, NHD watersheds) →
+   use the **`geotap`** MCP server. Requires `GEOTAP_API_KEY` — register free at
+   https://geotapdata.com/developers. `env-data-mcp` does **not** duplicate GeoTap coverage.
 
-### Tool selection matrix
+### `env-data-mcp` Tool selection matrix
 
 | Need | Tool(s) |
 |---|---|
