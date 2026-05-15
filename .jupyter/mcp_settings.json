@@ -1,0 +1,27 @@
+{
+  "mcp_servers": [
+    {
+      "type": "http",
+      "name": "PubMed",
+      "url": "https://pubmed.mcp.claude.com/mcp"
+    },
+    {
+      "name": "Paper Search",
+      "command": "uvx",
+      "args": ["--from", "paper-search-mcp", "python", "-m", "paper_search_mcp.server"]
+    },
+    {
+      "name": "Environmental Data (env-data-mcp)",
+      "command": "uvx",
+      "args": [
+        "--from", "git+https://github.com/cohere-llc/env-data-mcp.git",
+        "env-data-mcp"
+      ]
+    },
+    {
+      "name": "GeoTap (US federal environmental data)",
+      "command": "npx",
+      "args": ["-y", "geotap-mcp-server"]
+    }
+  ]
+}
