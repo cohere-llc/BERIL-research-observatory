@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 from beril_cli.config import get_default_agent, get_vertex_config
 from beril_cli.detect import print_jupyterhub_path_hint
 
@@ -77,6 +79,9 @@ def run_start(
 
     # Refresh KBASE_AUTH_TOKEN in .env from live environment (tokens expire)
     _sync_auth_token(repo_root / ".env")
+
+    # Load credentials from .env into the current process environment
+    load_dotenv(repo_root / ".env")
 
     # Auto-run the onboarding skill unless skipped or the user already passed a prompt
     if not skip_onboard and not extra_args:

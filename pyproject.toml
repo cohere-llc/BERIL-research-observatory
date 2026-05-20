@@ -4,12 +4,13 @@ version = "0.1.0"
 description = "BERIL Research Observatory — CLI launcher and environment manager"
 requires-python = ">=3.11"
 license = "MIT"
-dependencies = []
+dependencies = [
+    "python-dotenv>=1.2.2",
+]
 
 [project.optional-dependencies]
 notebooks = [
     "matplotlib>=3.9",
-    "python-dotenv>=1.2.2",
     "env-data-mcp @ git+https://github.com/cohere-llc/env-data-mcp.git",
 ]
 
