@@ -5,7 +5,7 @@ description: >
   sample locations or a monitoring-site bounding box. Use when a user wants to enrich sample
   metadata with climate, soil, or atmospheric context, or when they ask about environmental
   conditions at a specific place and time. Supports GROW/WHONDRS samples already in BERDL and
-  new datasets. Calls env-data-mcp MCP tools for data retrieval; handles Lakehouse logging.
+  new datasets. Calls env-data-mcp MCP tools for data retrieval.
 allowed-tools: Bash, Read, Write, Edit
 user-invocable: true
 ---
@@ -20,9 +20,9 @@ Run before anything else:
 python scripts/berdl_env.py --check
 ```
 
-- **off-cluster**: use file-based GROW data; log to `~/.beril/env_query_log.jsonl`
+- **off-cluster**: use file-based GROW data
 - **on-cluster** (BERDL JupyterHub): load GROW via Spark SQL; prefer pre-ingested `refdata_env_*`
-  Lakehouse tables over live MCP calls; log to `kbase_ops.env_query_log` Delta table
+  Lakehouse tables over live MCP calls
 
 ---
 
@@ -148,9 +148,6 @@ for _, row in samples_df.iterrows():
     # bio   = gbif_occurrences(latitude=lat, longitude=lon, radius_km=10)
     # -----------------------------------------------------------------
 
-    for res in [weather, soil]:   # extend this list to match active calls above
-        log_env_query(res["_meta"])
-
     record = {"sample_name": row["SampleName"], "date": date, "lat": lat, "lon": lon}
     for res in [weather, soil]:
         if res["_meta"]["success"] and res["data"]:
@@ -211,8 +208,6 @@ atm     = sentinel5p_bbox_query(**bbox_kwargs, product="CO")
 # air   = openaq_bbox_query(**bbox_kwargs)
 # -----------------------------------------------------------------
 
-for res in [weather, atm]:   # extend to match active calls above
-    log_env_query(res["_meta"])
 ```
 
 ---
@@ -241,19 +236,6 @@ Every `env-data-mcp` tool returns:
 ```
 
 `_meta.query_params` contains the exact resolved inputs so any result can be reproduced.
-
----
-
-## Usage Logging
-
-See [`modules/logging.md`](modules/logging.md) for the full logging implementation.
-
-**Rule**: log every call — both successes (`success: true`) and failures — so auth friction and
-service outages are visible in the usage log.
-
-```python
-log_env_query(result["_meta"])   # always call this after every MCP tool call
-```
 
 ---
 
@@ -295,17 +277,6 @@ asyncio.run(main())
 
 Expected: 3 daily records with `T2M`, `PRECTOTCORR`, etc., and `_meta.success: true`.
 
-### Verify the off-cluster log
-
-```bash
-cat ~/.beril/env_query_log.jsonl | python3 -c "
-import sys, json
-for line in sys.stdin:
-    r = json.loads(line)
-    print(r.get('source'), r.get('success'), r.get('rows_returned'), r.get('latency_s'))
-"
-```
-
 ---
 
 ## Lakehouse Verification (Step 4 — on-cluster only)
@@ -331,14 +302,4 @@ result = nasa_power_query(latitude=lat, longitude=lon, start_date=date, end_date
 print(result["_meta"])
 ```
 
-Then log and verify:
 
-```python
-from modules.logging import log_env_query
-log_env_query(result["_meta"])
-spark.sql("""
-    SELECT source, success, rows_returned, logged_at
-    FROM kbase_ops.env_query_log
-    ORDER BY logged_at DESC LIMIT 5
-""").show()
-```
