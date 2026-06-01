@@ -4,8 +4,7 @@ description: >
   Retrieve environmental data (weather, soil, streamflow, satellite, biodiversity) for field
   sample locations or a monitoring-site bounding box. Use when a user wants to enrich sample
   metadata with climate, soil, or atmospheric context, or when they ask about environmental
-  conditions at a specific place and time. Supports GROW/WHONDRS samples already in BERDL and
-  new datasets. Calls env-data-mcp MCP tools for data retrieval.
+  conditions at a specific place and time. Calls env-data-mcp MCP tools for data retrieval.
 allowed-tools: Bash, Read, Write, Edit
 user-invocable: true
 ---
@@ -20,8 +19,8 @@ Run before anything else:
 python scripts/berdl_env.py --check
 ```
 
-- **off-cluster**: use file-based GROW data
-- **on-cluster** (BERDL JupyterHub): load GROW via Spark SQL; prefer pre-ingested `refdata_env_*`
+- **off-cluster**: use file-based datasets (user provided)
+- **on-cluster** (BERDL JupyterHub): load existing datasets via Spark SQL; prefer pre-ingested `refdata_env_*`
   Lakehouse tables over live MCP calls
 
 ---
@@ -46,11 +45,15 @@ python scripts/berdl_env.py --check
 
 ### `env-data-mcp` Tool selection matrix
 
+#### Query Tools
+
 | Need | Tool(s) |
 |---|---|
-| Daily weather at a point | `nasa_power_query` |
-| Daily weather over a bbox | `nasa_power_bbox_query` |
-| US soil properties | `ssurgo_query` / `ssurgo_bbox_query` |
+| Weather at a point | `nasa_power_merra2_query` |
+| Weather over a bbox | `nasa_power_merra2_bbox_query` |
+| Radiation at a point | `nasa_power_syn1deg_query` |
+| Radiation over a bbox | `nasa_power_syn1deg_bbox_query` |
+| US soil properties | `ssurgo_*_query` / `ssurgo_*_bbox_query` |
 | Global soil properties | `soilgrids_query` / `soilgrids_bbox_query` |
 | Species occurrences | `gbif_occurrences` / `gbif_bbox_occurrences` |
 | Atmospheric CO / NO₂ / CH₄ columns | `sentinel5p_query` / `sentinel5p_bbox_query` |
@@ -118,9 +121,9 @@ Apply this loop to any sample DataFrame with `Latitude`, `Longitude`, and `Date`
 
 | Research question | Suggested point tools |
 |---|---|
-| Climate / water budget | `nasa_power_query` |
+| Climate / water budget | `nasa_power_merra2_query` |
 | Soil properties (global) | `soilgrids_query` |
-| Soil properties (US only) | `ssurgo_query` |
+| Soil properties (US only) | `ssurgo_area_summary_query`, `ssurgo_soil_profile_query` |
 | Atmospheric trace gases | `sentinel5p_query`, `oco2_query`\* |
 | Surface air quality | `openaq_query`\* |
 | Species / biodiversity context | `gbif_occurrences` |
@@ -141,7 +144,7 @@ for _, row in samples_df.iterrows():
     date = str(row["Date"])[:10]
 
     # --- add or replace tool calls to match your research question ---
-    weather = nasa_power_query(latitude=lat, longitude=lon, start_date=date, end_date=date)
+    weather = nasa_power_merra2_query(latitude=lat, longitude=lon, start_date=date, end_date=date, temporal_resolution=TemporalResolution.DAILY)
     soil    = soilgrids_query(latitude=lat, longitude=lon)
     # atm   = sentinel5p_query(latitude=lat, longitude=lon, start_date=date, end_date=date, product="CO")
     # air   = openaq_query(latitude=lat, longitude=lon, start_date=date, end_date=date)
@@ -175,8 +178,8 @@ daily coverage.
 
 | Research question | Suggested bbox tools |
 |---|---|
-| Regional climate / hydrology | `nasa_power_bbox_query` |
-| Soil variability across site | `soilgrids_bbox_query`, `ssurgo_bbox_query` |
+| Regional climate / hydrology | `nasa_power_merra2_bbox_query` |
+| Soil variability across site | `soilgrids_bbox_query`, `ssurgo_area_summary_bbox_query`, `ssurgo_soil_profile_bbox_query` |
 | Atmospheric column (CO, NO₂, CH₄) | `sentinel5p_bbox_query` |
 | XCO₂ flux monitoring | `oco2_bbox_query`\* |
 | Surface mineralogy | `emit_bbox_query`\* |
@@ -201,7 +204,7 @@ bbox_kwargs = dict(min_lat=min_lat, max_lat=max_lat, min_lon=min_lon, max_lon=ma
                    start_date=start_date, end_date=end_date)
 
 # --- add or replace tool calls to match your research question ---
-weather = nasa_power_bbox_query(**bbox_kwargs)
+weather = nasa_power_merra2_bbox_query(**bbox_kwargs, temporal_resolution=TemporalResolution.DAILY)
 atm     = sentinel5p_bbox_query(**bbox_kwargs, product="CO")
 # soil  = soilgrids_bbox_query(**bbox_kwargs)
 # xco2  = oco2_bbox_query(**bbox_kwargs)
@@ -266,9 +269,10 @@ async def main():
         async with ClientSession(read, write) as session:
             await session.initialize()
             result = await session.call_tool(
-                "nasa_power_query",
+                "nasa_power_merra2_query",
                 arguments={"latitude": 46.253, "longitude": -119.477,
-                           "start_date": "2023-05-01", "end_date": "2023-05-03"},
+                           "start_date": "2023-05-01", "end_date": "2023-05-03",
+                           "temporal_resolution": "daily"},
             )
             print(json.dumps(result, indent=2))
 
@@ -296,9 +300,9 @@ lat, lon, date = float(sample.Latitude), float(sample.Longitude), str(sample.Dat
 
 # Call the source module directly (avoids needing the MCP server running in-cluster)
 # Requires: pip install git+https://github.com/cohere-llc/env-data-mcp.git
-from env_data_mcp.sources.nasa_power import nasa_power_query
+from env_data_mcp.sources.nasa_power import nasa_power_merra2_query, TemporalResolution
 
-result = nasa_power_query(latitude=lat, longitude=lon, start_date=date, end_date=date)
+result = nasa_power_merra2_query(latitude=lat, longitude=lon, start_date=date, end_date=date, temporal_resolution=TemporalResolution.DAILY)
 print(result["_meta"])
 ```
 
